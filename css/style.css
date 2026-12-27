@@ -83,3 +83,24 @@ header::after{content:"";display:block;clear:both}
 .payOn{display:flex;flex-direction:column;gap:8px;margin:10px 0}.payOn select,.payOn input{padding:11px;font:inherit;border:1px solid #c9d6d1;border-radius:8px}
 .plans{display:flex;gap:10px;margin:12px 0}.plan{flex:1;display:flex;gap:8px;align-items:flex-start;padding:12px;border:2px solid #c9d6d1;border-radius:10px;cursor:pointer}.plan:has(input:checked){border-color:#0f6b5c;background:#e9f3ef}.plan span{display:flex;flex-direction:column;gap:2px}.plan em{font-style:normal;font-size:.8em;color:#c8441f;font-weight:700}
 .hbox{max-width:720px}.hv{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}.hva{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hva .btn{margin:0;padding:6px 10px;font-size:.85em}.hpv{margin-top:10px}.hz{zoom:.4;overflow:auto;max-height:1100px;border:1px solid var(--line)}.hl{white-space:pre-wrap;font:inherit;background:var(--soft);padding:10px;border-radius:6px;max-height:260px;overflow:auto}
+
+/* t15 Bandeau : colonne latérale turquoise, titres en bandeaux */
+.t15{padding:0}.t15 .top{display:grid;grid-template-columns:31% 1fr;align-items:end}.t15 .tl{padding:16px 0 0 16px}.t15 .tl img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.t15 .tr{padding:16px 0 0 16px}
+.t15 h3{color:#e0661f;font-size:26px;line-height:1.05;margin-bottom:10px}.t15 .bar{background:#e0661f;color:#fff;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:12px 16px}
+.t15 .cols{display:grid;grid-template-columns:31% 1fr;background:linear-gradient(to right,#4bb8aa 31%,#fff 31%);margin-top:0}
+.t15 .side{padding:18px 14px;color:#fff}.t15 .main{padding:0 var(--mx,52px) 24px 16px}
+.t15 .side h4{color:#fff;border:0;border-top:1px solid rgba(255,255,255,.5);padding-top:8px;margin:16px 0 4px;text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+.t15 .ct{margin-top:4px}.t15 .ct div{margin-bottom:10px}.t15 .ct span{display:block;font-size:10px;opacity:.85}.t15 .ct b{font-size:11px;word-break:break-word}
+.t15 .side .chip{background:rgba(255,255,255,.22);color:#fff}
+.t15 .main h4{background:#1d8b7b;color:#fff;border:0;padding:4px 14px;margin:18px 0 8px -16px;font-size:12px;display:block;width:62%;box-sizing:border-box}
+.t15 .main .xp b{color:#0b4f46}.t15 .main .sub{color:#666}
+/* t16 Atelier : grand nom bleu, deux colonnes séparées par un filet */
+.t16{padding:26px var(--mx,40px) 26px;--b:#1a63e0}.t16 .top{display:grid;grid-template-columns:30% 1fr;gap:18px;align-items:end;padding-bottom:12px;border-bottom:1px solid #111}
+.t16 .tl img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.t16 h3{font-weight:300;font-size:30px;line-height:1.05;text-transform:uppercase;letter-spacing:.03em;color:var(--b)}
+.t16 .top .sub{color:var(--b);text-transform:uppercase;letter-spacing:.12em;font-size:14px;margin-top:6px}
+.t16 .cols{display:grid;grid-template-columns:31% 1fr}.t16 .side{padding:4px 14px 0 0;border-right:1px solid #111}.t16 .main{padding:4px 0 0 18px}
+.t16 h4{border:0;color:var(--b);font-weight:300;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin:14px 0 6px}
+.t16 .side h4{border-top:1px solid #111;padding-top:10px}.t16 .side h4:first-child{border-top:0;padding-top:0}
+.t16 .ct div{margin-bottom:6px;word-break:break-word}.t16 .ct span{display:none}
+.t16 .side .chip{display:block;background:none;padding:0;margin:0 0 4px}
+.t16 .main .xp b{color:#111}

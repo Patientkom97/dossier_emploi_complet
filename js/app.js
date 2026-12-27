@@ -101,14 +101,14 @@ b.oninput=ev=>{const kk=ev.target.dataset.k;if(!kk)return;const x=S.cv[k][+ev.ta
 b.onclick=ev=>{if(ev.target.dataset.rm){S.cv[k].splice(+ev.target.closest('fieldset').dataset.i,1);save();lsR(k);cvR()}};
 $('add_'+k).onclick=()=>{S.cv[k].push({});save();lsR(k);cvR()};lsR(k)});
 const bul=t=>t?`<ul style="margin:3px 0 0;padding-left:16px">${t.split('\n').filter(l=>l.trim()).map(l=>`<li>${e(l.replace(/^[-•*]\s*/,''))}</li>`).join('')}</ul>`:'';
-function extra(c){const A=k=>(c[k]||[]).filter(x=>Object.values(x).some(v=>v&&v!==true));const fc=A('fc'),lg=A('lg'),it=A('it'),rf=A('rf');let h='';
-if(fc.length)h+='<h4>Formations complémentaires</h4>'+fc.map(x=>`<div class="xp" style="margin-bottom:8px"><b>${e(x.di)}</b>${x.di&&x.et?' – ':''}${e(x.et)}<div class="sub" style="font-size:10px">${e(edDate(x))}</div>${bul(x.info)}</div>`).join('');
-if(lg.length)h+='<h4>Connaissances linguistiques</h4>'+lg.map(x=>`<span class="chip">${e(x.la)}${x.nv?' : '+e(x.nv):''}</span>`).join('');
-if(it.length)h+='<h4>Maîtrise informatique</h4>'+it.map(x=>`<span class="chip">${e(x.lo)}${x.nv?' : '+e(x.nv):''}</span>`).join('');
-if(c.hobbies)h+=`<h4>Centres d'intérêt</h4>${e(c.hobbies)}`;
-if(c.other)h+=`<h4>Autres informations</h4>${br(c.other)}`;
-if(rf.length)h+='<h4>Personnes de référence</h4>'+rf.map(x=>`<div class="xp kp" style="margin-bottom:6px"><b>${e(x.no)}</b>${x.fo?', '+e(x.fo):''}${x.or?' – '+e(x.or):''}<br>${[x.te&&'Tél : '+e(x.te),x.em&&e(x.em)].filter(Boolean).join(' | ')}</div>`).join('');
-if(c.oathOn!==false&&c.oath){const d=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+function extra(c,part){const W=k=>!part||part===k;const A=k=>(c[k]||[]).filter(x=>Object.values(x).some(v=>v&&v!==true));const fc=A('fc'),lg=A('lg'),it=A('it'),rf=A('rf');let h='';
+if(W('main')&&fc.length)h+='<h4>Formations complémentaires</h4>'+fc.map(x=>`<div class="xp" style="margin-bottom:8px"><b>${e(x.di)}</b>${x.di&&x.et?' – ':''}${e(x.et)}<div class="sub" style="font-size:10px">${e(edDate(x))}</div>${bul(x.info)}</div>`).join('');
+if(W('side')&&lg.length)h+='<h4>Connaissances linguistiques</h4>'+lg.map(x=>`<span class="chip">${e(x.la)}${x.nv?' : '+e(x.nv):''}</span>`).join('');
+if(W('side')&&it.length)h+='<h4>Maîtrise informatique</h4>'+it.map(x=>`<span class="chip">${e(x.lo)}${x.nv?' : '+e(x.nv):''}</span>`).join('');
+if(W('side')&&c.hobbies)h+=`<h4>Centres d'intérêt</h4>${e(c.hobbies)}`;
+if(W('main')&&c.other)h+=`<h4>Autres informations</h4>${br(c.other)}`;
+if(W('main')&&rf.length)h+='<h4>Personnes de référence</h4>'+rf.map(x=>`<div class="xp kp" style="margin-bottom:6px"><b>${e(x.no)}</b>${x.fo?', '+e(x.fo):''}${x.or?' – '+e(x.or):''}<br>${[x.te&&'Tél : '+e(x.te),x.em&&e(x.em)].filter(Boolean).join(' | ')}</div>`).join('');
+if(W('main')&&c.oathOn!==false&&c.oath){const d=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
 h+=`<div class="xp kp" style="margin-top:18px"><p style="margin:0 0 8px">${e(c.oath)}</p><div style="text-align:right">${c.city?'Fait à '+e(c.city)+', le ':'Le '}${d}<br><b>${e(c.name)}</b>${SIG()?`<br><img src="${SIG()}" style="width:${S.sz*.7}px" alt="Signature">`:''}</div></div>`}
 return h}
 const mvI=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
@@ -125,10 +125,25 @@ $('mx').value=S.cv.mx||17;$('mxv').textContent=$('mx').value;$('mx').oninput=()=
 $('tpl').value=S.cv.tpl||'t1';$('tpl').onchange=()=>{S.cv.tpl=$('tpl').value;save();cvR()};
 $('photo').onchange=ev=>rd(ev.target.files[0],d=>{S.cv.photo=d;cvR()});
 function rd(f,cb){if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)}
-function cvHtml(t){const c=S.cv;return `<div class="paper ${t||c.tpl||'t1'}" style="--mx:${mx()}px"><div class="hd">${c.photo?`<img src="${c.photo}" alt="">`:''}<div><h3>${e(c.name)||'Votre nom'}</h3><div class="sub">${e(c.title)}</div><div class="sub">${[c.email,c.phone,c.city].filter(Boolean).map(e).join(' | ')}</div></div></div>
+function cvHtml(t){const c=S.cv;if(/^t1[56]$/.test(t||c.tpl||''))return cvHtml2(t||c.tpl);return `<div class="paper ${t||c.tpl||'t1'}" style="--mx:${mx()}px"><div class="hd">${c.photo?`<img src="${c.photo}" alt="">`:''}<div><h3>${e(c.name)||'Votre nom'}</h3><div class="sub">${e(c.title)}</div><div class="sub">${[c.email,c.phone,c.city].filter(Boolean).map(e).join(' | ')}</div></div></div>
 ${c.summary?`<h4>Profil</h4>${br(c.summary)}`:''}${c.xp.some(x=>x.po||x.co)?`<h4>Expériences</h4>${c.xp.filter(x=>x.po||x.co).map(x=>`<div class="xp" style="margin-bottom:8px"><b>${e(x.po)}</b>${x.po&&x.co?' – ':''}${e(x.co)}<div class="sub" style="font-size:10px">${e(xpDate(x))}</div>${x.tasks?`<ul style="margin:3px 0 0;padding-left:16px">${x.tasks.split('\n').filter(t=>t.trim()).map(t=>`<li>${e(t.replace(/^[-•*]\s*/,''))}</li>`).join('')}</ul>`:''}</div>`).join('')}`:''}${(c.ed||[]).some(x=>x.di||x.et)?`<h4>Parcours académique</h4>${c.ed.filter(x=>x.di||x.et).map(x=>`<div class="xp" style="margin-bottom:8px"><b>${e(x.di)}</b>${x.di&&x.et?' – ':''}${e(x.et)}<div class="sub" style="font-size:10px">${e(edDate(x))}</div>${x.info?`<ul style="margin:3px 0 0;padding-left:16px">${x.info.split('\n').filter(t=>t.trim()).map(t=>`<li>${e(t.replace(/^[-•*]\s*/,''))}</li>`).join('')}</ul>`:''}</div>`).join('')}`:''}
 ${c.skills?`<h4>Compétences</h4>${c.skills.split(',').filter(s=>s.trim()).map(s=>`<span class="chip">${e(s.trim())}</span>`).join('')}`:''}${extra(c)}</div>`}
-const TPL=[['t1','Classique'],['t2','Moderne'],['t3','Sobre'],['t4','Marine'],['t5','Minimal'],['t6','Corail'],['t7','Élégant'],['t8','Ardoise'],['t9','Améthyste'],['t10','Compact'],['t11','Bordeaux'],['t12','Executive'],['t13','Chronologie'],['t14','Portrait']];
+// Modèles à deux colonnes (t15 « Bandeau », t16 « Atelier ») : colonne latérale + colonne principale
+function cvHtml2(t){const c=S.cv,nm=(c.name||'Votre nom').trim(),sp=nm.indexOf(' '),n1=sp>0?nm.slice(0,sp):nm,n2=sp>0?nm.slice(sp+1):'';
+ const xp=c.xp.filter(x=>x.po||x.co),ed=(c.ed||[]).filter(x=>x.di||x.et);
+ const item=(a,b,d,l)=>`<div class="xp" style="margin-bottom:8px"><b>${e(a)}</b>${a&&b?' – ':''}${e(b)}<div class="sub" style="font-size:10px">${e(d)}</div>${bul(l)}</div>`;
+ const contact=[c.phone&&['Tél.',c.phone],c.email&&['E-mail',c.email],c.city&&['Ville',c.city]].filter(Boolean);
+ const side=(t==='t15'?'':'<h4>Contact</h4>')+`<div class="ct">${contact.map(([l,v])=>`<div><span>${l}</span><b>${e(v)}</b></div>`).join('')}</div>`
+  +(c.skills?`<h4>Compétences</h4>`+c.skills.split(',').filter(s=>s.trim()).map(s=>`<span class="chip">${e(s.trim())}</span>`).join(''):'')+extra(c,'side');
+ const main=(c.summary?`<h4>Profil</h4>${br(c.summary)}`:'')
+  +(xp.length?`<h4>Expérience professionnelle</h4>`+xp.map(x=>item(x.po,x.co,xpDate(x),x.tasks)).join(''):'')
+  +(ed.length?`<h4>Formation</h4>`+ed.map(x=>item(x.di,x.et,edDate(x),x.info)).join(''):'')+extra(c,'main');
+ const ph=c.photo?`<img src="${c.photo}" alt="">`:'';
+ const head=t==='t15'
+  ?`<div class="top"><div class="tl">${ph}</div><div class="tr"><h3>${e(n1)}${n2?'<br>'+e(n2):''}</h3><div class="bar">${e(c.title)||'&nbsp;'}</div></div></div>`
+  :`<div class="top"><div class="tl">${ph}</div><div class="tr"><h3>${e(n1)}${n2?'<br>'+e(n2):''}</h3><div class="sub">${e(c.title)}</div></div></div>`;
+ return `<div class="paper ${t}" style="--mx:${mx()}px">${head}<div class="cols"><div class="side">${side}</div><div class="main">${main}</div></div></div>`}
+const TPL=[['t1','Classique'],['t2','Moderne'],['t3','Sobre'],['t4','Marine'],['t5','Minimal'],['t6','Corail'],['t7','Élégant'],['t8','Ardoise'],['t9','Améthyste'],['t10','Compact'],['t11','Bordeaux'],['t12','Executive'],['t13','Chronologie'],['t14','Portrait'],['t15','Bandeau'],['t16','Atelier']];
 function galR(){$('gal').innerHTML=TPL.map(t=>`<button data-t="${t[0]}" class="${(S.cv.tpl||'t1')===t[0]?'on':''}"><div class="th"><div>${cvHtml(t[0])}</div></div>${t[1]}</button>`).join('')}
 $('gal').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.cv.tpl=b.dataset.t;$('tpl').value=b.dataset.t;save();cvR()};
 function cvR(){$('cvPrev').outerHTML=cvHtml().replace('class="paper','id="cvPrev" class="paper');galR();pgs()}
@@ -174,7 +189,7 @@ if(parts.includes('pj'))for(const o of files.filter(o=>o.on&&/\.(png|jpe?g|webp|
 $('pr').innerHTML=h;setTimeout(()=>window.print(),100)}
 
 // ----- Export Word (.doc, modifiable dans Word / LibreOffice / Google Docs) -----
-const WC={t1:'#111',t2:'#0f6b5c',t3:'#111',t4:'#1d3557',t5:'#777',t6:'#e4572e',t7:'#8a6a3b',t8:'#3b4a63',t9:'#6a3fa0',t10:'#2b6777',t11:'#7a1f2b',t12:'#161616',t13:'#2e7d5b',t14:'#0e7c9b'};
+const WC={t1:'#111',t2:'#0f6b5c',t3:'#111',t4:'#1d3557',t5:'#777',t6:'#e4572e',t7:'#8a6a3b',t8:'#3b4a63',t9:'#6a3fa0',t10:'#2b6777',t11:'#7a1f2b',t12:'#161616',t13:'#2e7d5b',t14:'#0e7c9b',t15:'#e0661f',t16:'#1a63e0'};
 function wordSave(inner,name,col,font){
  const css=`@page{size:21cm 29.7cm;margin:1.8cm}body{font-family:${font||'Calibri,Arial,sans-serif'};font-size:10.5pt;color:#111;line-height:1.35}h3{font-size:20pt;margin:0;color:${col}}h4{font-size:11pt;color:${col};text-transform:uppercase;border-bottom:1px solid ${col};margin:14pt 0 4pt;padding-bottom:2pt}.sub{color:#444}.chip{background:#eee;padding:1pt 5pt}ul{margin:2pt 0 0 0}p{margin:0 0 5pt}img{max-width:100%}`;
  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${name}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>${css}</style></head><body>${inner}</body></html>`;
