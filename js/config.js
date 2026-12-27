@@ -13,11 +13,9 @@ const PAY_CONTACT='243XXXXXXXXX';   // numéro WhatsApp pour envoyer la preuve d
 // Indicatif pays par défaut (un numéro saisi « 0812345678 » devient +243812345678)
 const DEFAULT_CC='243';
 
-// Paiement en ligne IntaSend (clé PUBLIQUE uniquement ; la clé secrète va dans Supabase > Edge Functions > Secrets)
-const INTASEND_PUBLIC_KEY='ISPubKey_test_6ec1cf55-2c01-4ece-8283-7d6224e871ca';
-const INTASEND_LIVE=false;          // passer à true avec la clé ISPubKey_live_... en production
+// Paiement en ligne Fondeka : aucune clé ici (elles sont dans Supabase > Edge Functions > Secrets)
 const PREMIUM_AMOUNT=5;             // doit correspondre à PREMIUM_AMOUNT de la fonction
 const PREMIUM_CURRENCY='USD';
 
 // Paiement en ligne : false = bouton masqué (seules les clés d'accès WhatsApp restent proposées). Passer à true quand un prestataire est intégré.
-const PAIEMENT_EN_LIGNE=false;
+const PAIEMENT_EN_LIGNE=true;

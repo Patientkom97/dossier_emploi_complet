@@ -81,3 +81,10 @@ L'essai démarre à la création du compte, ou à LAUNCH_DATE pour les comptes p
 4. Le client ouvre Ajira > « Passer à Premium » > « J'ai une clé d'accès » > Activer. Chaque clé ne sert qu'une fois et s'ajoute à son abonnement en cours.
 5. Le tableau liste les clés (disponible / utilisée par … / annulée). Seul un compte présent dans la table `admins` peut générer ou lister les clés (contrôle côté base de données).
 6. Ajouter un autre administrateur : `insert into admins select id from auth.users where email='autre@exemple.com';`
+
+## Paiement en ligne Fondeka (Mobile Money RDC)
+1. SQL Editor : exécuter `sql/paiements.sql`.
+2. Edge Functions : créer `creer-paiement` (Verify JWT activé) et `webhook-fondeka` (Verify JWT **désactivé**), coller le code de `supabase/functions/...`.
+3. Edge Functions > Secrets : `FONDEKA_API_KEY`, `FONDEKA_BUSINESS_ID`, `FONDEKA_WEBHOOK_SECRET`, `FONDEKA_ENV` (`SANDBOX` puis `LIVE`).
+4. Fondeka > API de paiement : l'URL du webhook est `https://<projet>.supabase.co/functions/v1/webhook-fondeka`.
+5. Ne jamais mettre ces secrets dans le site.

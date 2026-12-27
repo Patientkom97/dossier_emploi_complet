@@ -15,24 +15,26 @@ return `<div class="pay"><span class="tag">Premium</span><h2>${what?e(what)+' : 
 <p>${inTrial()?`Votre essai gratuit se termine le ${fdate(PLAN.trialEnd)}.`:'Votre mois d\'essai gratuit est terminé.'} Le CV, la lettre de motivation et leur téléchargement en PDF restent <b>toujours gratuits</b>.</p>
 <p><b>Avec Premium :</b></p><ul><li>Dossier complet (PDF fusionné ou archive ZIP)</li><li>Signature électronique</li><li>Import d'un ancien CV</li><li>Enregistrement en Word</li></ul>
 <div class="price">${e(PREMIUM_PRICE)}</div><p>${e(PAY_INSTRUCTIONS)}</p>
-${PAIEMENT_EN_LIGNE?'<p><button class="btn payOnline" type="button">Payer maintenant (Mobile Money)</button></p><p class="payMsg hint" role="status"></p><p>Ou paiement manuel :</p>':''}
+${PAIEMENT_EN_LIGNE?'<div class="payOn"><label>Payer par Mobile Money</label><select class="payOp"><option value="MPESA_DRC">M-Pesa</option><option value="AIRTEL_MONEY_DRC">Airtel Money</option><option value="ORANGE_MONEY_DRC">Orange Money</option><option value="AFRIMONEY_DRC">Afrimoney</option></select><input class="payTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Numéro, ex. 0812345678"><button class="btn payOnline" type="button">Payer '+PREMIUM_AMOUNT+' '+PREMIUM_CURRENCY+'</button><p class="payMsg hint" role="status"></p></div><p>Ou paiement manuel :</p>':''}
 <p><a class="btn alt" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${msg}">Envoyer la preuve par WhatsApp</a></p>
 <div class="keybox"><label>J'ai une clé d'accès</label><div class="row"><input class="keyIn" placeholder="AJ-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn keyGo" type="button" style="flex:none">Activer</button></div><p class="keyMsg hint" role="status"></p></div>
 <p class="hint">Votre accès est activé après vérification du paiement, en général dans la journée. Rechargez ensuite la page.</p></div>`}
-// Paiement en ligne IntaSend : le widget encaisse, puis la fonction serveur vérifie et active Premium
-async function payOnline(btn){const box=btn.closest('.pay'),m=box.querySelector('.payMsg'),say=t=>m.textContent=t;
- if(typeof window.IntaSend==='undefined')return say("Le module de paiement n'a pas pu se charger : vérifiez votre connexion.");
- btn.disabled=true;say('Ouverture du paiement…');
- const verify=async res=>{say('Paiement reçu, vérification…');
-  const id=res&&(res.invoice_id||(res.invoice&&res.invoice.invoice_id)||res.id);
-  const{data,error}=await sb.functions.invoke('verifier-paiement',{body:{invoice_id:id}});
-  if(error||!data||!data.ok){btn.disabled=false;return say('Vérification impossible'+((data&&data.error)?' : '+data.error:'')+'. Si vous avez été débité, écrivez-nous avec votre référence : '+(id||'?'))}
-  say('Premium activé ! Rechargement…');setTimeout(()=>location.reload(),1200)};
- try{const ins=new window.IntaSend({publicAPIKey:INTASEND_PUBLIC_KEY,live:INTASEND_LIVE});
-  ins.on('COMPLETE',verify).on('FAILED',()=>{btn.disabled=false;say('Paiement échoué ou annulé. Vous pouvez réessayer.')}).on('IN-PROGRESS',()=>say('Paiement en cours…'));
-  ins.run({amount:PREMIUM_AMOUNT,currency:PREMIUM_CURRENCY,api_ref:U.id,email:U.email||undefined,first_name:(U.user_metadata||{}).prenom,last_name:(U.user_metadata||{}).nom});
-  setTimeout(()=>{btn.disabled=false},2500)}
- catch(x){btn.disabled=false;say('Erreur : '+x.message)}}
+// Paiement en ligne Fondeka (Mobile Money RDC) : la fonction « creer-paiement » lance la demande, le téléphone reçoit la confirmation,
+// puis le webhook active Premium côté serveur ; ici on attend simplement que le statut passe à « paye ».
+async function payOnline(btn){const box=btn.closest('.pay'),m=box.querySelector('.payMsg'),say=t=>m.textContent=t,
+ phone=box.querySelector('.payTel').value.trim(),method=box.querySelector('.payOp').value;
+ if(phone.replace(/\D/g,'').length<9)return say('Saisissez le numéro Mobile Money à débiter.');
+ btn.disabled=true;say('Envoi de la demande…');
+ const{data,error}=await sb.functions.invoke('creer-paiement',{body:{phone,method}});
+ if(error||!data||!data.ok){btn.disabled=false;return say('Paiement impossible'+((data&&data.error)?' : '+data.error:'. Réessayez plus tard.'))}
+ say('Validez le paiement sur votre téléphone (code PIN)'+(data.total?' : '+data.total+' '+data.devise+', frais inclus':'')+'…');
+ const fin=Date.now()+180000;
+ const tick=async()=>{const{data:r}=await sb.from('paiements').select('statut').eq('id',data.id).maybeSingle();
+  if(r&&r.statut==='paye'){say('Paiement reçu, Premium activé ! Rechargement…');return setTimeout(()=>location.reload(),1200)}
+  if(r&&r.statut==='echoue'){btn.disabled=false;return say('Paiement refusé ou annulé. Vous pouvez réessayer.')}
+  if(Date.now()>fin){btn.disabled=false;return say("Pas de confirmation reçue. Si vous avez été débité, écrivez-nous (Premium sera activé) puis rechargez la page.")}
+  setTimeout(tick,3000)};
+ setTimeout(tick,4000)}
 async function useKey(btn){const box=btn.closest('.keybox'),inp=box.querySelector('.keyIn'),m=box.querySelector('.keyMsg'),code=inp.value.trim();
  if(!code)return m.textContent="Saisissez votre clé d'accès.";btn.disabled=true;m.textContent='Vérification…';
  const{data,error}=await sb.rpc('activer_cle',{p_code:code});btn.disabled=false;
