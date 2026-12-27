@@ -16,3 +16,6 @@ alter table public.paiements enable row level security;
 drop policy if exists "lire ses paiements" on public.paiements;
 create policy "lire ses paiements" on public.paiements for select using (auth.uid() = user_id);
 -- Aucune politique d'écriture : seules les fonctions serveur (clé de service) écrivent.
+
+-- Mise à jour (formules mensuelle / annuelle) : à exécuter si la table existe déjà.
+alter table public.paiements add column if not exists jours integer;

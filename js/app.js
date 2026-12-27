@@ -10,22 +10,21 @@ if(data&&data.premium_until){PLAN.until=new Date(data.premium_until);PLAN.premiu
 const inTrial=()=>new Date()<PLAN.trialEnd,can=()=>PLAN.premium||inTrial();
 const daysLeft=d=>Math.max(0,Math.ceil((d-new Date())/864e5));
 const fdate=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
-function payHtml(what){const wa=PAY_CONTACT.replace(/\D/g,''),msg=encodeURIComponent('Bonjour, voici ma preuve de paiement Ajira. Compte : '+(U.email||''));
+let PAYN=0;
+function payHtml(what){const g='plan'+(++PAYN);
 return `<div class="pay"><span class="tag">Premium</span><h2>${what?e(what)+' : fonction Premium':'Passer à Premium'}</h2>
 <p>${inTrial()?`Votre essai gratuit se termine le ${fdate(PLAN.trialEnd)}.`:'Votre mois d\'essai gratuit est terminé.'} Le CV, la lettre de motivation et leur téléchargement en PDF restent <b>toujours gratuits</b>.</p>
 <p><b>Avec Premium :</b></p><ul><li>Dossier complet (PDF fusionné ou archive ZIP)</li><li>Signature électronique</li><li>Import d'un ancien CV</li><li>Enregistrement en Word</li></ul>
-<div class="price">${e(PREMIUM_PRICE)}</div><p>${e(PAY_INSTRUCTIONS)}</p>
-${PAIEMENT_EN_LIGNE?'<div class="payOn"><label>Payer par Mobile Money</label><select class="payOp"><option value="MPESA_DRC">M-Pesa</option><option value="AIRTEL_MONEY_DRC">Airtel Money</option><option value="ORANGE_MONEY_DRC">Orange Money</option><option value="AFRIMONEY_DRC">Afrimoney</option></select><input class="payTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Numéro, ex. 0812345678"><button class="btn payOnline" type="button">Payer '+PREMIUM_AMOUNT+' '+PREMIUM_CURRENCY+'</button><p class="payMsg hint" role="status"></p></div><p>Ou paiement manuel :</p>':''}
-<p><a class="btn alt" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${msg}">Envoyer la preuve par WhatsApp</a></p>
-<div class="keybox"><label>J'ai une clé d'accès</label><div class="row"><input class="keyIn" placeholder="AJ-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn keyGo" type="button" style="flex:none">Activer</button></div><p class="keyMsg hint" role="status"></p></div>
-<p class="hint">Votre accès est activé après vérification du paiement, en général dans la journée. Rechargez ensuite la page.</p></div>`}
+<div class="plans"><label class="plan"><input type="radio" name="${g}" value="mensuel" checked><span><b>2 USD</b> par mois</span></label><label class="plan"><input type="radio" name="${g}" value="annuel"><span><b>20 USD</b> par an<em>2 mois offerts</em></span></label></div>
+<div class="payOn"><label>Payer par Mobile Money</label><select class="payOp"><option value="MPESA_DRC">M-Pesa</option><option value="AIRTEL_MONEY_DRC">Airtel Money</option><option value="ORANGE_MONEY_DRC">Orange Money</option><option value="AFRIMONEY_DRC">Afrimoney</option></select><input class="payTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Numéro, ex. 0812345678"><button class="btn payOnline" type="button">Payer maintenant</button><p class="payMsg hint" role="status"></p></div>
+<p class="hint">Les frais de l'opérateur sont ajoutés au montant. Premium est activé automatiquement dès que vous avez validé le paiement sur votre téléphone.</p></div>`}
 // Paiement en ligne Fondeka (Mobile Money RDC) : la fonction « creer-paiement » lance la demande, le téléphone reçoit la confirmation,
 // puis le webhook active Premium côté serveur ; ici on attend simplement que le statut passe à « paye ».
 async function payOnline(btn){const box=btn.closest('.pay'),m=box.querySelector('.payMsg'),say=t=>m.textContent=t,
- phone=box.querySelector('.payTel').value.trim(),method=box.querySelector('.payOp').value;
+ phone=box.querySelector('.payTel').value.trim(),method=box.querySelector('.payOp').value,plan=(box.querySelector('.plans input:checked')||{}).value||'mensuel';
  if(phone.replace(/\D/g,'').length<9)return say('Saisissez le numéro Mobile Money à débiter.');
  btn.disabled=true;say('Envoi de la demande…');
- const{data,error}=await sb.functions.invoke('creer-paiement',{body:{phone,method}});
+ const{data,error}=await sb.functions.invoke('creer-paiement',{body:{phone,method,plan}});
  if(error||!data||!data.ok){btn.disabled=false;return say('Paiement impossible'+((data&&data.error)?' : '+data.error:'. Réessayez plus tard.'))}
  say('Validez le paiement sur votre téléphone (code PIN)'+(data.total?' : '+data.total+' '+data.devise+', frais inclus':'')+'…');
  const fin=Date.now()+180000;
@@ -35,13 +34,7 @@ async function payOnline(btn){const box=btn.closest('.pay'),m=box.querySelector(
   if(Date.now()>fin){btn.disabled=false;return say("Pas de confirmation reçue. Si vous avez été débité, écrivez-nous (Premium sera activé) puis rechargez la page.")}
   setTimeout(tick,3000)};
  setTimeout(tick,4000)}
-async function useKey(btn){const box=btn.closest('.keybox'),inp=box.querySelector('.keyIn'),m=box.querySelector('.keyMsg'),code=inp.value.trim();
- if(!code)return m.textContent="Saisissez votre clé d'accès.";btn.disabled=true;m.textContent='Vérification…';
- const{data,error}=await sb.rpc('activer_cle',{p_code:code});btn.disabled=false;
- if(error)return m.textContent="Activation impossible : le SQL des clés n'est pas installé (voir sql/cles.sql).";
- if(!data||!data.ok){const E={invalide:"Clé inconnue : vérifiez les caractères.",utilisee:'Cette clé a déjà été utilisée.',revoquee:'Cette clé a été annulée.',non_connecte:'Connectez-vous d\'abord.'};return m.textContent=E[data&&data.error]||'Clé refusée.'}
- m.textContent='Premium activé ! Rechargement…';setTimeout(()=>location.reload(),1200)}
-document.addEventListener('click',ev=>{const t=ev.target.closest?ev.target:ev.target.parentElement,b=t.closest('.payOnline');if(b)payOnline(b);const k=t.closest('.keyGo');if(k)useKey(k)});
+document.addEventListener('click',ev=>{const t=ev.target.closest?ev.target:ev.target.parentElement,b=t.closest('.payOnline');if(b)payOnline(b)});
 function openPay(what){$('payBody').innerHTML=payHtml(what);$('payModal').hidden=false}
 function planR(){const b=$('plan');b.textContent=PLAN.premium?'Premium jusqu\'au '+PLAN.until.toLocaleDateString('fr-FR'):inTrial()?'Essai : '+daysLeft(PLAN.trialEnd)+' j restants':'Passer à Premium';
 document.querySelectorAll('#sg,#dp').forEach(s=>{const lk=!can();s.classList.toggle('locked',lk);if(lk)s.querySelector('.lock').innerHTML=payHtml(s.id==='sg'?'Signature électronique':'Dossier complet')})}
@@ -211,6 +204,38 @@ catch(x){m.textContent='Impossible de lire ce fichier : '+x.message}};
 $('payX').onclick=()=>{$('payModal').hidden=true};$('payModal').onclick=ev=>{if(ev.target.id==='payModal')ev.target.hidden=true};
 $('plan').onclick=()=>openPay('');
 $('impBtn').addEventListener('click',ev=>{if(!can()){ev.preventDefault();openPay('Importer un ancien CV')}});
+
+// ---- Historique des versions (Premium) : CV + lettre, 25 versions maximum ----
+const HMAX=25,hsnap=()=>{const c=Object.assign({},S.cv);delete c.photo;return{cv:c,lt:S.lt||'',lco:S.lco||'',lpo:S.lpo||'',lfont:S.lfont,lsig:S.lsig}};
+const hkey=o=>JSON.stringify(o);
+function hadd(label,force){if(!can())return false;const o=hsnap(),k=hkey(o);S.hist=S.hist||[];
+ if(!force&&S.hist.length&&hkey(S.hist[0].d)===k)return false;
+ if(force&&S.hist.length&&hkey(S.hist[0].d)===k&&!label)return false;
+ S.hist.unshift({t:Date.now(),l:label||'',d:o});S.hist.length=Math.min(S.hist.length,HMAX);save();return true}
+let htm;const hauto=()=>{clearTimeout(htm);htm=setTimeout(()=>{if(hadd('Automatique')&&!$('histModal').hidden)hR()},120000)};
+document.addEventListener('input',ev=>{if(ev.target.closest&&ev.target.closest('#cv,#lt'))hauto()});
+const hdt=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function hR(){const L=S.hist||[];
+ $('histBody').innerHTML=`<h2 style="margin-top:0">Historique des versions</h2><p class="hint">Les 25 dernières versions de votre CV et de votre lettre. Une version est enregistrée automatiquement après deux minutes sans modification.</p>
+<div class="row" style="margin-bottom:10px"><input id="hlab" placeholder="Nom de la version (facultatif)"><button class="btn" id="hnow" style="flex:none">Enregistrer cette version</button></div>
+${L.length?L.map((v,i)=>`<div class="hv" data-i="${i}"><div class="hvh"><b>${e(hdt(v.t))}</b>${v.l?` <span class="tag">${e(v.l)}</span>`:''}<br><span class="hint">${e((v.d.cv.title||v.d.cv.name||'CV sans titre')+(v.d.lco||v.d.lpo?' · Lettre : '+[v.d.lpo,v.d.lco].filter(Boolean).join(', '):''))}</span></div>
+<div class="hva"><button class="btn alt" data-a="see">Aperçu</button><button class="btn alt" data-a="cv">Restaurer le CV</button><button class="btn alt" data-a="lt">Restaurer la lettre</button><button class="btn alt" data-a="all">Tout restaurer</button><button class="btn alt" data-a="del">Supprimer</button></div><div class="hpv" hidden></div></div>`).join(''):'<p>Aucune version enregistrée pour le moment.</p>'}`}
+function hsee(i,box){const v=S.hist[i],keep=S.cv;
+ let cvh='';try{S.cv=Object.assign({},v.d.cv,{photo:keep.photo});cvh=cvHtml()}finally{S.cv=keep}
+ box.innerHTML=`<div class="hz">${cvh}</div><h3>Lettre de motivation</h3><pre class="hl">${e(v.d.lt||'(vide)')}</pre>`;box.hidden=!box.hidden}
+function hrestore(i,what){const v=S.hist[i];hadd('Avant restauration',true);
+ if(what==='cv'||what==='all'){const ph=S.cv.photo;S.cv=Object.assign({},v.d.cv);if(ph)S.cv.photo=ph}
+ if(what==='lt'||what==='all'){S.lt=v.d.lt;S.lco=v.d.lco;S.lpo=v.d.lpo;S.lfont=v.d.lfont;S.lsig=v.d.lsig}
+ save();clearTimeout(tm);push().then(()=>location.reload())}
+$('hist').onclick=()=>{if(!can())return openPay('Historique des versions');hR();$('histModal').hidden=false};
+$('histX').onclick=()=>{$('histModal').hidden=true};$('histModal').onclick=ev=>{if(ev.target.id==='histModal')ev.target.hidden=true};
+$('histBody').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='hnow'){hadd($('hlab').value.trim()||'Manuelle',true);return hR()}
+ const a=b.dataset.a;if(!a)return;const box=b.closest('.hv'),i=+box.dataset.i;
+ if(a==='see')return hsee(i,box.querySelector('.hpv'));
+ if(a==='del'){if(confirm('Supprimer cette version ?')){S.hist.splice(i,1);save();hR()}return}
+ if(confirm(a==='cv'?'Remplacer votre CV actuel par cette version ? L\'état actuel sera gardé dans l\'historique.':a==='lt'?'Remplacer votre lettre actuelle par cette version ? L\'état actuel sera gardé dans l\'historique.':'Remplacer le CV et la lettre par cette version ? L\'état actuel sera gardé dans l\'historique.'))hrestore(i,a)};
+if(can())hadd('Ouverture');
 planR();
 cvR();ltR();sigR();apR();
 const PAL={vert:[['#0f6b5c','#d9efe9','#ffffff'],['#4cc2ab','#1c3a35','#0c1a17']],bleu:[['#1d5fd1','#dbe7fb','#ffffff'],['#6ea0ff','#1b2a4a','#0b1424']],violet:[['#6b3fc4','#e8defa','#ffffff'],['#b39bff','#2c2147','#150f26']],orange:[['#c2570c','#fbe5d3','#ffffff'],['#ffa05c','#43281a','#241208']]};

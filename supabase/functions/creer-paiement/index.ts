@@ -1,5 +1,5 @@
 // Edge Function « creer-paiement » : lance un paiement Mobile Money Fondeka pour l'utilisateur connecté.
-// Secrets requis : FONDEKA_API_KEY, FONDEKA_BUSINESS_ID. Optionnels : PREMIUM_AMOUNT (5), PREMIUM_CURRENCY (USD).
+// Secrets requis : FONDEKA_API_KEY, FONDEKA_BUSINESS_ID.
 // « Verify JWT » peut rester activé pour cette fonction.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -10,6 +10,8 @@ const CORS = {
 };
 const rep = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 const METHODES = ["MPESA_DRC", "AIRTEL_MONEY_DRC", "ORANGE_MONEY_DRC", "AFRIMONEY_DRC"];
+// Formules (fixées côté serveur : le client ne peut pas choisir le prix)
+const PLANS: Record<string, { montant: number; jours: number }> = { mensuel: { montant: 2, jours: 30 }, annuel: { montant: 20, jours: 365 } };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -19,7 +21,9 @@ Deno.serve(async (req) => {
     const { data: { user } } = await asUser.auth.getUser();
     if (!user) return rep({ ok: false, error: "Non connecté" }, 401);
 
-    const { phone, method } = await req.json();
+    const { phone, method, plan } = await req.json();
+    const formule = PLANS[plan ?? "mensuel"];
+    if (!formule) return rep({ ok: false, error: "Formule inconnue" }, 400);
     if (!METHODES.includes(method)) return rep({ ok: false, error: "Moyen de paiement inconnu" }, 400);
     let tel = String(phone ?? "").replace(/[\s().-]/g, "");
     if (tel.startsWith("00")) tel = "+" + tel.slice(2);
@@ -27,11 +31,11 @@ Deno.serve(async (req) => {
     else if (!tel.startsWith("+")) tel = "+" + tel;
     if (!/^\+\d{9,15}$/.test(tel)) return rep({ ok: false, error: "Numéro de téléphone invalide" }, 400);
 
-    const montant = Number(Deno.env.get("PREMIUM_AMOUNT") ?? "5");
-    const devise = Deno.env.get("PREMIUM_CURRENCY") ?? "USD";
+    const montant = formule.montant;
+    const devise = "USD";
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: p, error: e1 } = await admin.from("paiements")
-      .insert({ user_id: user.id, methode: method, montant, devise }).select("id").single();
+      .insert({ user_id: user.id, methode: method, montant, devise, jours: formule.jours }).select("id").single();
     if (e1) return rep({ ok: false, error: "Base de données : " + e1.message }, 500);
 
     const r = await fetch(`https://api.fondeka.com/business-api/v1/businesses/${Deno.env.get("FONDEKA_BUSINESS_ID")}/collections`, {

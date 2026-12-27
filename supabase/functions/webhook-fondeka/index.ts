@@ -1,6 +1,6 @@
 // Edge Function « webhook-fondeka » : reçoit la confirmation de Fondeka et active Premium.
 // IMPORTANT : désactiver « Verify JWT » pour cette fonction (Fondeka n'envoie pas de jeton Supabase).
-// Secrets requis : FONDEKA_WEBHOOK_SECRET, FONDEKA_ENV (SANDBOX ou LIVE). Optionnels : PREMIUM_AMOUNT (5), PREMIUM_DAYS (30).
+// Secrets requis : FONDEKA_WEBHOOK_SECRET, FONDEKA_ENV (SANDBOX ou LIVE).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const enc = new TextEncoder();
@@ -48,14 +48,14 @@ Deno.serve(async (req) => {
     return ok();
   }
   if (d.status !== "COMPLETED") return ok("pas terminé");
-  if (Number(d.amount) < Number(Deno.env.get("PREMIUM_AMOUNT") ?? "5") || String(d.currency).toUpperCase() !== String(p.devise).toUpperCase()) {
+  if (Number(d.amount) < Number(p.montant) || String(d.currency).toUpperCase() !== String(p.devise).toUpperCase()) {
     await admin.from("paiements").update({ statut: "echoue", event_id: ev.id, detail: "montant ou devise inattendus", updated_at: maintenant }).eq("id", p.id);
     return ok("montant inattendu");
   }
 
   // 3) activation Premium (cumule avec une période déjà en cours)
   const { data: cur } = await admin.from("abonnements").select("premium_until").eq("user_id", p.user_id).maybeSingle();
-  const days = Number(Deno.env.get("PREMIUM_DAYS") ?? "30");
+  const days = Number(p.jours ?? 30);
   const from = cur?.premium_until && new Date(cur.premium_until) > new Date() ? new Date(cur.premium_until) : new Date();
   const until = new Date(from.getTime() + days * 864e5).toISOString();
   const { error } = await admin.from("abonnements").upsert({ user_id: p.user_id, premium_until: until, note: `Fondeka ${d.fondekaReference}`, updated_at: maintenant });

@@ -48,7 +48,7 @@
 <button class="lnk" id="r_back" type="button">← Retour à la connexion</button>
 </form>
 </div></div>
-<header><a class="brand" href="./" aria-label="Ajira"><img src="icons/mark.png" alt="Ajira" width="34" height="34"></a><div id="tools"><select id="thm" aria-label="Thème"><option value="auto">Thème : auto</option><option value="light">Clair</option><option value="dark">Sombre</option></select><select id="acc" aria-label="Couleur"><option value="vert">Vert</option><option value="bleu">Bleu</option><option value="violet">Violet</option><option value="orange">Orange</option></select><button class="btn" id="inst" style="display:none;margin:0;padding:6px 10px">Installer l'application</button><button class="btn alt" id="plan" style="margin:0;padding:6px 10px"></button><span id="sav" class="hint" style="align-self:center;margin:0"></span><span id="who" class="hint" style="align-self:center;margin:0"></span><button class="btn alt" id="out" style="margin:0;padding:6px 10px">Se déconnecter</button></div><h1>Ajira</h1><p>CV, lettre, signature, pièces et suivi au même endroit.</p></header>
+<header><a class="brand" href="./" aria-label="Ajira"><img src="icons/mark.png" alt="Ajira" width="34" height="34"></a><div id="tools"><select id="thm" aria-label="Thème"><option value="auto">Thème : auto</option><option value="light">Clair</option><option value="dark">Sombre</option></select><select id="acc" aria-label="Couleur"><option value="vert">Vert</option><option value="bleu">Bleu</option><option value="violet">Violet</option><option value="orange">Orange</option></select><button class="btn" id="inst" style="display:none;margin:0;padding:6px 10px">Installer l'application</button><button class="btn alt" id="hist" style="margin:0;padding:6px 10px">Historique</button><button class="btn alt" id="plan" style="margin:0;padding:6px 10px"></button><span id="sav" class="hint" style="align-self:center;margin:0"></span><span id="who" class="hint" style="align-self:center;margin:0"></span><button class="btn alt" id="out" style="margin:0;padding:6px 10px">Se déconnecter</button></div><h1>Ajira</h1><p>CV, lettre, signature, pièces et suivi au même endroit.</p></header>
 <nav id="nav"></nav>
 <main>
 <section id="cv"><div class="two"><div>
@@ -116,6 +116,7 @@
 </main>
 <footer>Powered by <b>Nkokwe Digital Solutions</b><br><a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions d'utilisation</a></footer>
 <div id="pr"></div>
+<div id="histModal" class="modal" hidden><div class="mbox hbox" role="dialog" aria-label="Historique des versions"><button class="btn alt" id="histX" style="float:right;margin:0">Fermer</button><div id="histBody"></div></div></div>
 <div id="payModal" class="modal" hidden><div class="mbox"><button class="btn alt" id="payX" style="float:right;margin:0">Fermer</button><div id="payBody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
